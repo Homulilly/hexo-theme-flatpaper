@@ -1,418 +1,732 @@
-/* ============== GUESTBOOK WALL ============== */
-/* Messages re-rendered as clean envelope fronts: the avatar acts as a
-   postage stamp in the corner, with date and jump link anchored to the lower
-   corners. Paper/ink pairs are mixed from the theme's non-black color tokens;
-   tilt is derived from a stable per-comment hash in main.js. */
+/* ============== GUESTBOOK ============== */
+/* Mail laid out on the desk: the page's own postcard (title, intro, and the
+   stamp that leads to the comment box) and under it one postcard per message:
+   sender top left, a perforated stamp (the avatar) and a postmark (the date)
+   top right, the message on ruled lines. Paper, stamp hue, ink colour and
+   tilt come from a stable per-comment hash in main.js. */
 
+/* ---- Shared stock, inks and shadows ---- */
+.guestbook {
+  --gb-gap: 26px; /* between postcards, across and down */
+  --gb-shadow: var(--sheet-shadow), 0 10px 18px -14px unquote('rgba(var(--paper-shadow-rgb), 0.3)');
+  --gb-stamp-paper: #fffdf7;
+  --gb-stamp-shadow: rgba(40, 30, 16, 0.3);
+  --gb-kraft: #dcc7a2;
+  --gb-kraft-ink: #4a3b29;
+  --gb-ink-black: #2b3040;
+  --gb-ink-blue: #35518f;
+  --gb-ink-red: #b4463f;
+  --gb-ink-blend: multiply;
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.dark-mode .guestbook {
+  --gb-stamp-paper: #d9d4c5;
+  --gb-stamp-shadow: rgba(0, 0, 0, 0.5);
+  --gb-kraft: #4b4135;
+  --gb-kraft-ink: #ecdfca;
+  /* dark paper cannot take dark ink: mid-tone inks that read on the card
+     and on the pale stamp alike */
+  --gb-ink-black: var(--color-accent-muted);
+  --gb-ink-blue: var(--blue);
+  --gb-ink-red: var(--red);
+  --gb-ink-blend: normal;
+}
+
+.guestbook-defs {
+  position: absolute;
+  z-index: -1;
+}
+
+/* ---- The page's own postcard ---- */
 .article-paper.guestbook-page {
-  padding-bottom: 64px;
+  padding-bottom: 42px;
+}
+
+.guestbook-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 264px;
+  column-gap: 44px;
+}
+
+.guestbook-hero--plain {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.guestbook-hero__message {
+  min-width: 0;
+  padding: 4px 0 2px;
+}
+
+.guestbook-hero__header.article-header {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.guestbook-hero__header h1 {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.35;
+}
+
+/* the title is gone over once with the highlighter */
+.guestbook-hero__title {
+  margin-left: -0.14em;
+  padding: 0 0.14em;
+  background-image: linear-gradient(180deg, transparent 58%, var(--highlighter) 58%, var(--highlighter) 90%, transparent 90%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 .guestbook-subtitle {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   color: var(--muted);
   font-size: 14px;
 }
 
-.guestbook-intro {
-  margin-bottom: 8px;
+.guestbook-intro.article-content {
+  margin-top: 16px;
+  padding: 0;
 }
 
-.guestbook-wall {
-  padding-top: 22px;
+.guestbook-intro.article-content > :first-child {
+  margin-top: 0;
 }
 
-.guestbook-wall__summary {
+.guestbook-intro.article-content > :last-child {
+  margin-bottom: 0;
+}
+
+/* the address side: stamp corner above, ruled lines below */
+.guestbook-hero__address {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 18px;
+  flex-direction: column;
+  min-width: 0;
+  padding-left: 40px;
+  border-left: 1px solid var(--line);
 }
 
-.guestbook-wall__stat,
-.guestbook-wall__sort,
-.guestbook-wall__write {
-  display: inline-flex;
+.guestbook-hero__postage {
+  position: relative;
+  height: 108px;
+}
+
+/* With a picture (top_img or cover) the title rides on its faded lower edge,
+   as on every other page. The stamp is lifted until it is centred on the
+   title line, which leaves its top stuck over the picture: 70px is half the
+   title line plus half the stamp, less the column's 4px top padding. */
+.article-paper--with-top-img .guestbook-hero__postage {
+  z-index: 3;
+  margin-top: calc(var(--article-top-img-header-height) - var(--article-top-img-overlap) - 70px);
+}
+
+/* Perforated stamp paper: a solid middle plus a grid of punched holes whose
+   centres sit on the outline, so each edge shows a row of teeth. The box
+   must be a whole number of --gb-tooth wide and tall. */
+.guestbook-hero__stamp::before,
+.guestbook-card__stamp-paper {
+  --gb-tooth: 6px;
+  background: var(--gb-stamp-paper);
+  -webkit-mask-image: linear-gradient(#000, #000), radial-gradient(circle closest-side, transparent 56%, #000 66%);
+  mask-image: linear-gradient(#000, #000), radial-gradient(circle closest-side, transparent 56%, #000 66%);
+  -webkit-mask-size: calc(100% - var(--gb-tooth)) calc(100% - var(--gb-tooth)), var(--gb-tooth) var(--gb-tooth);
+  mask-size: calc(100% - var(--gb-tooth)) calc(100% - var(--gb-tooth)), var(--gb-tooth) var(--gb-tooth);
+  -webkit-mask-position: center, calc(var(--gb-tooth) / -2) calc(var(--gb-tooth) / -2);
+  mask-position: center, calc(var(--gb-tooth) / -2) calc(var(--gb-tooth) / -2);
+  -webkit-mask-repeat: no-repeat, repeat;
+  mask-repeat: no-repeat, repeat;
+}
+
+/* "Write a message" is the stamp on the page's postcard. */
+.guestbook-hero__stamp {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  min-height: 28px;
-  padding: 4px 10px;
-  border: 1px dashed unquote('rgba(var(--paper-shadow-rgb), 0.14)');
-  border-radius: var(--radius-handdrawn);
-  background: var(--paper-warm);
+  justify-content: center;
+  gap: 6px;
+  width: 84px;
+  height: 102px;
+  padding: 12px 11px;
+  color: var(--label-text);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  filter: drop-shadow(0 1px 1px var(--gb-stamp-shadow)) drop-shadow(0 5px 7px unquote('rgba(var(--paper-shadow-rgb), 0.16)'));
+  transform: rotate(3deg);
+  transition: transform 0.32s var(--ease-spring);
+}
+
+.guestbook-hero__stamp::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+
+/* the printed field, with a fine engraved hatch and an inner keyline */
+.guestbook-hero__stamp::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  z-index: -1;
+  background-color: var(--label-fill);
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.11) 0 1px, transparent 1px 4px);
+  outline: 1px solid rgba(255, 255, 255, 0.42);
+  outline-offset: -4px;
+}
+
+.guestbook-hero__stamp:hover,
+.guestbook-hero__stamp:focus-visible {
+  transform: rotate(-2deg) translateY(-3px) scale(1.05);
+}
+
+.guestbook-hero__stamp:active {
+  transform: rotate(1deg) translateY(1px) scale(0.98);
+  transition-duration: 0.08s;
+}
+
+.guestbook-hero__stamp-icon {
+  flex: none;
+}
+
+/* the running total, struck beside the stamp once the mail has arrived */
+.guestbook-hero__postmark {
+  position: absolute;
+  top: 12px;
+  right: 60px;
+  z-index: 1;
+  display: block;
+  width: 94px;
+  height: 94px;
+  color: var(--gb-ink-black);
+  opacity: 0.8;
+  mix-blend-mode: var(--gb-ink-blend);
+  transform: rotate(-13deg);
+  pointer-events: none;
+  animation: guestbook-strike 0.46s cubic-bezier(0.2, 0.9, 0.3, 1.25) backwards;
+}
+
+@keyframes guestbook-strike {
+  from {
+    opacity: 0;
+    transform: rotate(-13deg) scale(1.8);
+  }
+}
+
+.guestbook-postmark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.guestbook-postmark__ring {
+  font-size: 8.4px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.guestbook-postmark__row {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.guestbook-hero__lines {
+  margin-top: 12px;
+  min-height: 96px; /* three ruled lines even under a short hint */
+  line-height: 32px;
+  background-image: linear-gradient(to bottom, transparent 26px, var(--dash) 26px, var(--dash) 27px, transparent 27px);
+  background-size: 100% 32px;
+}
+
+.guestbook-hero__lines p {
+  margin: 0;
+}
+
+.guestbook-hero__to {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guestbook-hero__hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ---- The mail ---- */
+.guestbook-wall {
+  margin-top: 22px;
+}
+
+.guestbook-wall__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 2px 16px;
   color: var(--muted);
   font-size: 12px;
+  line-height: 1.5;
+}
+
+.guestbook-wall__sort {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* the order in use is a small paper label */
+.guestbook-wall__sort-option {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: var(--radius-handdrawn);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1.4;
-}
-
-.guestbook-wall__sort,
-.guestbook-wall__write {
-  color: var(--color-accent-strong);
-  text-decoration: none;
   cursor: pointer;
-  transition: color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
 }
 
-.guestbook-wall__sort:hover,
-.guestbook-wall__write:hover {
-  border-color: var(--color-accent);
-  transform: translateY(-1px);
+.guestbook-wall__sort-option:hover {
+  color: var(--ink);
 }
 
-.dark-mode .guestbook-wall__sort,
-.dark-mode .guestbook-wall__write {
-  color: var(--color-accent-muted);
+.guestbook-wall__sort-option[aria-pressed="true"] {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--paper-shadow);
+  transform: rotate(-1.2deg);
 }
 
 .guestbook-wall__state {
-  margin: 18px 0 8px;
-  padding: 14px 16px;
+  margin: 0;
+  padding: 44px 20px;
   border: 1px dashed var(--dash);
-  border-radius: var(--radius-handdrawn);
-  background: var(--paper-warm);
+  border-radius: 6px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   text-align: center;
 }
 
 .guestbook-wall__state.is-error {
-  color: #b35a4a;
   border-color: rgba(179, 90, 74, 0.34);
+  color: #b35a4a;
 }
 
 .dark-mode .guestbook-wall__state.is-error {
-  color: #e39a8b;
   border-color: rgba(227, 154, 139, 0.32);
+  color: #e39a8b;
 }
 
+/* Thin rows; main.js makes every card span as many as it is tall, so cards
+   pack like masonry while reading order still runs left to right. Each span
+   includes the gap under its card; the negative margin takes back the one
+   under the last row. */
 .guestbook-wall__list {
-  column-width: 232px;
-  column-gap: 16px;
-  margin: 0;
-  padding: 12px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(unquote('min(100%, 262px)'), 1fr));
+  grid-auto-rows: 2px;
+  grid-auto-flow: row dense;
+  column-gap: var(--gb-gap);
+  row-gap: 0;
+  align-items: start;
+  margin: 0 0 calc(var(--gb-gap) * -1);
+  padding: 0;
   list-style: none;
 }
 
-/* Grid layout for chronological sorting (reads left-to-right) */
-.guestbook-wall__list--grid {
-  display: grid;
-  column-count: auto;
-  column-width: auto;
-  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
-  gap: 22px 16px;
-}
-.guestbook-wall__list--grid .guestbook-card-wrap {
-  margin-bottom: 0;
-}
-
-.guestbook-card {
-  --gb-rotate: 0deg;
-  --gb-hue: var(--green);
-  --gb-paper: unquote('color-mix(in srgb, var(--gb-hue) 20%, var(--paper-solid) 80%)');
-  --gb-ink: unquote('color-mix(in srgb, var(--gb-hue) 58%, var(--ink) 42%)');
-  --gb-edge: unquote('color-mix(in srgb, var(--gb-hue) 28%, var(--line) 72%)');
-  --gb-stamp-bg: unquote('color-mix(in srgb, var(--gb-paper) 74%, var(--paper-solid) 26%)');
-  --gb-stamp-border: unquote('color-mix(in srgb, var(--paper-solid) 78%, var(--gb-hue) 22%)');
-  --gb-stamp-outline: unquote('color-mix(in srgb, var(--gb-hue) 62%, var(--ink) 38%)');
-  --gb-stamp-dash: unquote('color-mix(in srgb, var(--gb-stamp-outline) 56%, var(--gb-stamp-bg) 44%)');
-  --gb-stamp-lift-shadow: unquote('rgba(var(--paper-shadow-rgb), 0.08)');
-  --gb-stamp-rotate: -1.5deg;
-  --gb-stamp-hover-rotate: 1deg;
-}
-
-.guestbook-card-wrap {
-  break-inside: avoid;
-  page-break-inside: avoid;
-  padding-top: 14px; /* Top padding provides safe space for the ::before tape */
-  margin: 0 4px 28px 4px;
-}
-
-.guestbook-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 150px;
-  margin: 0;
-  padding: 18px 18px 38px;
-  border: none;
-  border-radius: 0;
-  background: var(--gb-paper);
-  box-shadow: 5px 7px 0 unquote('rgba(var(--paper-shadow-rgb), 0.1)'), 0 10px 18px -14px unquote('rgba(var(--paper-shadow-rgb), 0.28)');
-  transform: translate(var(--gb-tx, 0), var(--gb-ty, 0)) rotate(var(--gb-rotate));
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-/* Washi tape at the top of the card */
-.guestbook-card::before {
-  content: "";
-  position: absolute;
-  top: -10px;
-  left: 50%;
-  width: 48px;
-  height: 20px;
-  margin-left: -24px;
-  background: var(--tape-yellow);
-  background-image: var(--tape-stripes);
-  border-radius: 2px;
-  box-shadow: 0 1px 3px unquote('rgba(var(--paper-shadow-rgb), 0.1)');
-  transform: rotate(-3deg);
-  z-index: 3;
-}
-
-.guestbook-card:hover {
-  transform: translate(var(--gb-tx, 0), calc(var(--gb-ty, 0) - 2px)) rotate(0deg);
-  box-shadow: 6px 9px 0 unquote('rgba(var(--paper-shadow-rgb), 0.13)'), 0 14px 22px -15px unquote('rgba(var(--paper-shadow-rgb), 0.32)');
-  z-index: 2;
-}
-
-.guestbook-card--p1 {
-  --gb-hue: var(--red);
-}
-.guestbook-card--p1::before { background-color: var(--tape-pink); transform: rotate(2deg); }
-
-.guestbook-card--p2 {
-  --gb-hue: var(--blue);
-}
-.guestbook-card--p2::before { background-color: var(--tape-blue); transform: rotate(-4deg); }
-
-.guestbook-card--p3 {
-  --gb-hue: var(--violet);
-}
-.guestbook-card--p3::before { background-color: var(--tape-green); transform: rotate(1deg); }
-
-.guestbook-card--p4 {
-  --gb-hue: var(--orange);
-}
-.guestbook-card--p4::before { background-color: var(--tape-brown); transform: rotate(4deg); }
-
-.dark-mode .guestbook-card {
-  --gb-paper: unquote('color-mix(in srgb, var(--gb-hue) 26%, var(--paper-solid) 74%)');
-  --gb-ink: unquote('color-mix(in srgb, var(--gb-hue) 72%, var(--ink) 28%)');
-  --gb-edge: unquote('color-mix(in srgb, var(--gb-hue) 34%, var(--line) 66%)');
-  --gb-stamp-bg: unquote('color-mix(in srgb, var(--gb-paper) 72%, var(--paper-solid) 28%)');
-  --gb-stamp-border: unquote('color-mix(in srgb, var(--gb-hue) 58%, var(--paper-solid) 42%)');
-  --gb-stamp-outline: unquote('color-mix(in srgb, var(--gb-hue) 76%, var(--ink) 24%)');
-  --gb-stamp-dash: unquote('color-mix(in srgb, var(--gb-stamp-outline) 62%, var(--gb-stamp-bg) 38%)');
-  --gb-stamp-lift-shadow: unquote('rgba(var(--paper-shadow-rgb), 0.22)');
-  box-shadow: 5px 7px 0 unquote('rgba(var(--paper-shadow-rgb), 0.2)'), 0 12px 22px -14px unquote('rgba(var(--paper-shadow-rgb), 0.55)');
-}
-
-.dark-mode .guestbook-card:hover {
-  box-shadow: 6px 9px 0 unquote('rgba(var(--paper-shadow-rgb), 0.28)'), 0 16px 26px -15px unquote('rgba(var(--paper-shadow-rgb), 0.62)');
-}
-
-.guestbook-card--r0 { --gb-rotate: -3deg; }
-.guestbook-card--r1 { --gb-rotate: 2.1deg; }
-.guestbook-card--r2 { --gb-rotate: -1.8deg; }
-.guestbook-card--r3 { --gb-rotate: 2.8deg; }
-.guestbook-card--r4 { --gb-rotate: -2.5deg; }
-.guestbook-card--r5 { --gb-rotate: 1.2deg; }
-.guestbook-card--r6 { --gb-rotate: -0.9deg; }
-.guestbook-card--r7 { --gb-rotate: 3deg; }
-
-.guestbook-card__meta {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-.guestbook-card--r0 .guestbook-card__stamp { --gb-stamp-rotate: 1.8deg; --gb-stamp-hover-rotate: -1deg; }
-.guestbook-card--r1 .guestbook-card__stamp { --gb-stamp-rotate: -2.2deg; --gb-stamp-hover-rotate: 0.6deg; }
-.guestbook-card--r2 .guestbook-card__stamp { --gb-stamp-rotate: 2.4deg; --gb-stamp-hover-rotate: -1.2deg; }
-.guestbook-card--r3 .guestbook-card__stamp { --gb-stamp-rotate: -1.6deg; --gb-stamp-hover-rotate: 1.4deg; }
-.guestbook-card--r4 .guestbook-card__stamp { --gb-stamp-rotate: 1.2deg; --gb-stamp-hover-rotate: -1.6deg; }
-.guestbook-card--r5 .guestbook-card__stamp { --gb-stamp-rotate: -2.8deg; --gb-stamp-hover-rotate: 0.8deg; }
-.guestbook-card--r6 .guestbook-card__stamp { --gb-stamp-rotate: 2deg; --gb-stamp-hover-rotate: -0.8deg; }
-.guestbook-card--r7 .guestbook-card__stamp { --gb-stamp-rotate: -1deg; --gb-stamp-hover-rotate: 1.8deg; }
-
-/* Avatar as a pasted postage stamp: paper padding outside the image/glyph. */
-.guestbook-card__stamp {
-  position: relative;
-  flex: none;
-  order: 2;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 46px;
-  height: 46px;
-  padding: 4px;
-  border: 1px dashed var(--gb-stamp-dash);
-  border-radius: 3px;
-  background: var(--gb-stamp-bg);
-  box-shadow: 2px 2px 0 var(--gb-stamp-lift-shadow), 0 2px 5px unquote('rgba(var(--paper-shadow-rgb), 0.14)');
-  transform: rotate(var(--gb-stamp-rotate));
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
-}
-
-
-
-.guestbook-card:hover .guestbook-card__stamp {
-  box-shadow: 3px 3px 0 var(--gb-stamp-lift-shadow), 0 4px 8px unquote('rgba(var(--paper-shadow-rgb), 0.16)');
-  transform: translateY(-1px) rotate(var(--gb-stamp-hover-rotate));
-}
-
-.guestbook-card__avatar {
-  position: relative;
-  z-index: 3;
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  border-radius: 2px;
-  object-fit: cover;
-  background: var(--gb-stamp-border);
-  box-shadow: none;
-}
-
-.guestbook-card__avatar--text {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: inherit;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.guestbook-card__who {
-  order: 1;
-  display: flex;
-  flex-direction: column;
+.guestbook-wall__item {
   min-width: 0;
 }
 
+/* without ResizeObserver: plain columns, top to bottom */
+.guestbook-wall__list--flow {
+  display: block;
+  margin-bottom: 0;
+  column-width: 262px;
+  column-gap: var(--gb-gap);
+}
+
+.guestbook-wall__list--flow .guestbook-wall__item {
+  padding: 4px 0 calc(var(--gb-gap) - 4px);
+  break-inside: avoid;
+}
+
+/* ---- A postcard ---- */
+.guestbook-card {
+  --gb-tilt: 0deg;
+  --gb-hue: var(--green);
+  --gb-card: var(--paper);
+  --gb-card-ink: var(--ink);
+  --gb-card-muted: var(--muted);
+  --gb-rule: var(--line);
+  --gb-ink: var(--gb-ink-black);
+  --gb-lh: 28px; /* one ruled line */
+  --gb-rule-at: 24px; /* where the rule sits inside it, just under the baseline */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 15px 18px 11px;
+  color: var(--gb-card-ink);
+  box-shadow: var(--gb-shadow);
+  transform: rotate(var(--gb-tilt));
+  transition: transform 0.36s var(--ease-paper), box-shadow 0.36s ease;
+}
+
+.guestbook-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 3px;
+  background: var(--gb-card);
+  filter: url(#paper-edge);
+}
+
+/* picked up: the card straightens in the hand */
+.guestbook-card:hover,
+.guestbook-card:focus-within {
+  z-index: 2;
+  box-shadow: var(--shadow);
+  transform: rotate(0deg) translateY(-4px);
+}
+
+/* dealt onto the desk one after another */
+.guestbook-card.is-dealt {
+  animation: guestbook-deal 0.62s var(--ease-paper) backwards;
+  animation-delay: calc(var(--gb-order, 0) * 55ms);
+}
+
+@keyframes guestbook-deal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -26px, 0) rotate(calc(var(--gb-tilt) * 3 + 3deg)) scale(1.06);
+  }
+}
+
+/* papers */
+.guestbook-card--airmail {
+  padding: 20px 23px 16px;
+}
+
+.guestbook-card--airmail::before {
+  border: 6px solid transparent;
+  background:
+    linear-gradient(var(--gb-card), var(--gb-card)) padding-box,
+    repeating-linear-gradient(-45deg, var(--red) 0 9px, var(--gb-card) 9px 18px, var(--blue) 18px 27px, var(--gb-card) 27px 36px) border-box;
+}
+
+.guestbook-card--kraft {
+  --gb-card: var(--gb-kraft);
+  --gb-card-ink: var(--gb-kraft-ink);
+  --gb-card-muted: unquote('color-mix(in srgb, var(--gb-kraft-ink) 62%, var(--gb-kraft))');
+  --gb-rule: unquote('color-mix(in srgb, var(--gb-kraft-ink) 20%, transparent)');
+}
+
+/* stamp hues */
+.guestbook-card--hue1 { --gb-hue: var(--red); }
+.guestbook-card--hue2 { --gb-hue: var(--blue); }
+.guestbook-card--hue3 { --gb-hue: var(--violet); }
+.guestbook-card--hue4 { --gb-hue: var(--orange); }
+.guestbook-card--hue5 { --gb-hue: var(--yellow); }
+
+/* postmark inks */
+.guestbook-card--ink-blue { --gb-ink: var(--gb-ink-blue); }
+.guestbook-card--ink-red { --gb-ink: var(--gb-ink-red); }
+
+.guestbook-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 66px;
+}
+
+.guestbook-card__from {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 5px;
+}
+
 .guestbook-card__nick {
-  color: inherit;
+  overflow: hidden;
   font-size: 16px;
   font-weight: 700;
-  overflow: hidden;
+  line-height: 1.4;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .guestbook-card__date {
-  position: absolute;
-  left: 18px;
-  bottom: 12px;
-  width: fit-content;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: inherit;
-  opacity: 0.58;
-  font-size: 13px;
-  font-style: normal;
-  line-height: 1.35;
-  letter-spacing: 0;
+  margin-top: 2px;
+  color: var(--gb-card-muted);
+  font-size: 12px;
+  line-height: 1.5;
   white-space: nowrap;
 }
 
-.guestbook-card__text {
-  flex: 1 1 auto;
-  margin: 10px 0 16px;
-  color: inherit;
-  font-size: 15px;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  word-break: break-word;
+.guestbook-card__postage {
+  position: relative;
+  flex: none;
+  width: 112px;
+  height: 66px;
+  margin: -1px -3px 0 0;
 }
 
-.guestbook-card__images {
+.guestbook-card__stamp {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: block;
+  filter: drop-shadow(0 1px 1px var(--gb-stamp-shadow));
+  transform: rotate(var(--gb-stamp-tilt, 2deg));
+}
+
+.guestbook-card__stamp-paper {
+  display: block;
+  width: 60px;
+  height: 60px;
+  padding: 7px;
+}
+
+.guestbook-card__avatar {
+  display: block;
+  width: 46px;
+  height: 46px;
+  border: 1.5px solid var(--gb-hue);
+  background: unquote('color-mix(in srgb, var(--gb-hue) 24%, var(--gb-stamp-paper))');
+  object-fit: cover;
+}
+
+/* no picture: the sender's initial, engraved like a definitive stamp */
+.guestbook-card__avatar--text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-image: repeating-linear-gradient(135deg, unquote('color-mix(in srgb, var(--gb-hue) 30%, transparent)') 0 1px, transparent 1px 4px);
+  color: unquote('color-mix(in srgb, var(--gb-hue) 62%, #2c3531)');
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.guestbook-card__postmark {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  display: block;
+  width: 60px;
+  height: 60px;
+  color: var(--gb-ink);
+  opacity: 0.78;
+  mix-blend-mode: var(--gb-ink-blend);
+  transform: rotate(var(--gb-mark-tilt, -8deg));
+  transform-origin: 30px 30px;
+  pointer-events: none;
+}
+
+.guestbook-card__body {
+  margin-top: 6px;
+}
+
+.guestbook-card__text {
+  min-height: calc(var(--gb-lh) * 2);
+  max-height: calc(var(--gb-lh) * 8);
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: var(--gb-lh);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background-image: linear-gradient(to bottom, transparent var(--gb-rule-at), var(--gb-rule) var(--gb-rule-at), var(--gb-rule) calc(var(--gb-rule-at) + 1px), transparent calc(var(--gb-rule-at) + 1px));
+  background-size: 100% var(--gb-lh);
+}
+
+/* a few words alone on a card are written large */
+.guestbook-card--short {
+  --gb-lh: 38px;
+  --gb-rule-at: 33px;
+}
+
+.guestbook-card--short .guestbook-card__text {
+  min-height: var(--gb-lh);
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.guestbook-card.is-clipped .guestbook-card__text {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 48px), transparent);
+}
+
+.guestbook-card.is-open .guestbook-card__text {
+  max-height: none;
+}
+
+.guestbook-card__photos {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: 8px;
-  margin-bottom: 16px;
+  margin-top: 10px;
 }
 
-.guestbook-card__images > a {
-  flex: 0 0 auto;
+.guestbook-card__photos > a {
+  display: block;
+  flex: 0 1 auto;
   max-width: 100%;
 }
 
-.guestbook-card__image {
-  flex: 0 0 auto;
+/* a photo print tucked in with the card */
+.guestbook-card__photo {
   display: block;
   max-width: 100%;
+  max-height: 220px;
   height: auto;
-  object-fit: contain;
+  padding: 4px;
+  background: var(--gb-stamp-paper);
+  box-shadow: 0 1px 3px var(--gb-stamp-shadow);
   cursor: zoom-in;
 }
 
-.guestbook-card__image--emotion {
-  max-width: 45px;
-  max-height: 45px;
-  border: 0;
-  background: transparent;
+.guestbook-card__photo--emotion {
+  max-width: 44px;
+  max-height: 44px;
+  padding: 0;
+  background: none;
   box-shadow: none;
   cursor: default;
 }
 
-.guestbook-card__jump {
-  position: absolute;
-  right: 18px;
-  bottom: 11px;
-  display: inline-flex;
-  max-width: 46%;
-  margin: 0;
-  padding: 0 0 2px;
-  border-bottom: 1px dashed currentColor;
-  color: inherit;
-  opacity: 0.68;
+.guestbook-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-height: 24px;
+  margin-top: 6px;
   font-size: 12px;
+  line-height: 1.5;
+}
+
+.guestbook-card__expand {
+  display: none;
+  margin-right: auto;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-strong);
+  font-size: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dark-mode .guestbook-card__expand {
+  color: var(--color-accent-muted);
+}
+
+.guestbook-card.is-clipped .guestbook-card__expand {
+  display: inline-block;
+}
+
+.guestbook-card__jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  color: var(--gb-card-muted);
   text-decoration: none;
   white-space: nowrap;
-  transition: opacity 0.18s ease;
+  transition: color 0.2s ease;
 }
 
-.guestbook-card__jump:hover {
-  opacity: 1;
+.guestbook-card__jump::after {
+  content: "";
+  flex: 0 0 18px;
+  height: 11px;
+  background-color: currentColor;
+  -webkit-mask: var(--mask-arrow) center / contain no-repeat;
+  mask: var(--mask-arrow) center / contain no-repeat;
+  transition: transform 0.26s var(--ease-spring);
 }
 
-/* Brief highlight on the original Twikoo comment after a wall jump. */
+.guestbook-card__jump:hover,
+.guestbook-card__jump:focus-visible {
+  color: var(--gb-card-ink);
+}
+
+.guestbook-card__jump:hover::after,
+.guestbook-card__jump:focus-visible::after {
+  transform: translateX(4px);
+}
+
+/* Brief highlight on the original comment after a jump from its card. */
 .guestbook-jump-target {
   outline: 2px dashed var(--color-accent);
   outline-offset: 6px;
   border-radius: 4px;
 }
 
+/* a slip of paper under the last row (the recipe of _global/paper-button) */
 .guestbook-wall__more {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 132px;
-  margin: 28px auto 0;
-  padding: 8px 18px;
-  border: none;
+  min-width: 140px;
+  margin: 30px auto 8px;
+  padding: 8px 20px;
+  border: 0;
   background: transparent;
   color: var(--ink-soft);
   font-size: 13px;
   font-weight: 600;
-  cursor: pointer;
+  line-height: 1.75;
   white-space: nowrap;
-  transition: color 0.2s ease, transform 0.2s ease;
-  z-index: 1;
+  cursor: pointer;
+  transition: color 0.2s ease, transform 0.22s var(--ease-paper);
 }
 
 .guestbook-wall__more::before {
   content: "";
   position: absolute;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: var(--paper-warm);
+  inset: 0;
   z-index: -1;
-  border-radius: var(--radius-handdrawn);
+  border-radius: var(--radius-paper);
+  background: var(--paper-warm);
   box-shadow: inset 0 0 0 1px var(--dash);
   filter: url(#paper-edge) drop-shadow(var(--paper-shadow));
   transition: background 0.2s ease, box-shadow 0.2s ease;
 }
 
+.dark-mode .guestbook-wall__more::before {
+  box-shadow: none;
+}
+
 .guestbook-wall__more:hover,
 .guestbook-wall__more:focus-visible {
   color: var(--color-accent-strong);
-  transform: translateY(-1px);
+  transform: translateY(-1px) rotate(-0.6deg);
+}
+
+.dark-mode .guestbook-wall__more:hover,
+.dark-mode .guestbook-wall__more:focus-visible {
+  color: var(--color-accent-muted);
 }
 
 .guestbook-wall__more:hover::before,
@@ -421,88 +735,109 @@
   box-shadow: inset 0 0 0 1px var(--color-accent);
 }
 
-.dark-mode .guestbook-wall__more::before {
-  box-shadow: none;
+.guestbook-wall__more:active {
+  transform: translateY(1px);
+  transition-duration: 0.08s;
 }
 
-.guestbook-card__doodle {
-  position: absolute;
-  color: var(--gb-stamp-outline);
-  opacity: 0.55;
-  pointer-events: none;
-  z-index: 1;
-}
-
-.guestbook-card__doodle--pos0 { bottom: 12px; left: 45%; transform: rotate(-10deg); }
-.guestbook-card__doodle--pos1 { top: 18px; right: 75px; transform: rotate(18deg); }
-.guestbook-card__doodle--pos2 { bottom: 48px; right: 22px; transform: rotate(-8deg); }
-.guestbook-card__doodle--pos3 { top: 68px; right: 20px; transform: rotate(15deg); }
-.guestbook-card__doodle--pos4 { bottom: 20px; left: 85px; transform: rotate(-12deg); }
-
-@media (max-width: 640px) {
-  .guestbook-wall__list {
-    column-count: 1;
-    column-gap: 0;
+/* ---- Narrower desks ---- */
+@media (max-width: 960px) {
+  .article-paper.guestbook-page {
+    padding-bottom: 28px;
   }
 
-  .guestbook-wall__list--grid {
+  .guestbook-hero {
+    grid-template-columns: minmax(0, 1fr) 236px;
+    column-gap: 30px;
+  }
+
+  .guestbook-hero--plain {
     grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
   }
 
-  .guestbook-card-wrap {
-    padding-top: 14px;
-    margin: 0 3px 22px 3px;
+  .guestbook-hero__address {
+    padding-left: 28px;
+  }
+}
+
+/* the postcard's two halves stack: message above, address strip below */
+@media (max-width: 720px) {
+  .guestbook-hero {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 22px;
   }
 
-  .guestbook-card {
-    min-height: 142px;
-    margin: 0;
-    padding: 16px 14px 36px;
+  .guestbook-hero__address {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px 0 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
   }
 
-  .guestbook-card__stamp {
-    width: 42px;
-    height: 42px;
-    padding: 3px;
+  .guestbook-hero__lines {
+    flex: 1 1 0;
+    order: 1;
+    min-width: 0;
+    min-height: 64px;
+    margin-top: 2px;
   }
 
-  .guestbook-card__meta {
+  .guestbook-hero__postage {
+    flex: 0 0 148px;
+    order: 2;
+  }
+
+  .article-paper--with-top-img .guestbook-hero__postage {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .guestbook {
+    --gb-gap: 18px;
+  }
+
+  .article-paper.guestbook-page {
+    padding-bottom: 22px;
+  }
+
+  .guestbook-hero__header h1 {
+    font-size: 28px;
+  }
+
+  .guestbook-hero__address {
     gap: 8px;
-    margin-bottom: 8px;
   }
 
-  .guestbook-card__text {
-    font-size: 12px;
-    line-height: 1.55;
-    -webkit-line-clamp: 4;
+  .guestbook-hero__postmark {
+    right: 62px;
+    width: 84px;
+    height: 84px;
   }
 
-  .guestbook-card__date {
-    left: 14px;
-    bottom: 11px;
-  }
-
-  .guestbook-card__jump {
-    right: 14px;
-    bottom: 10px;
+  .guestbook-wall {
+    margin-top: 18px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .guestbook-card,
-  .guestbook-wall__write,
+  .guestbook-hero__stamp,
   .guestbook-wall__more,
-  .guestbook-card__stamp,
-  .guestbook-card__jump {
+  .guestbook-wall__sort-option,
+  .guestbook-card__jump::after {
     transition: none;
   }
 
-  .guestbook-card:hover {
-    transform: translate(var(--gb-tx, 0), var(--gb-ty, 0)) rotate(var(--gb-rotate));
+  .guestbook-card.is-dealt,
+  .guestbook-hero__postmark {
+    animation: none;
   }
 
-  .guestbook-card:hover .guestbook-card__stamp {
-    transform: rotate(var(--gb-stamp-rotate));
+  .guestbook-card:hover,
+  .guestbook-card:focus-within {
+    transform: rotate(var(--gb-tilt));
   }
 }

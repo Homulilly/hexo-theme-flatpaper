@@ -548,16 +548,20 @@
 
   renderFriendsFeed();
 
-  // ---- Guestbook wall: re-render this page's comments as paper stickers ----
+  // ---- Guestbook: re-render this page's comments as postcards ----
   function renderGuestbookWall() {
     document.querySelectorAll('.guestbook-wall[data-guestbook-system]').forEach(function (wall) {
       var system = String(wall.dataset.guestbookSystem || '').toLowerCase();
       var state = wall.querySelector('[data-guestbook-state]');
       var list = wall.querySelector('[data-guestbook-list]');
       var more = wall.querySelector('[data-guestbook-more]');
-      var summary = wall.querySelector('.guestbook-wall__summary');
-      var sortBtn = wall.querySelector('[data-guestbook-sort]');
+      var bar = wall.querySelector('.guestbook-wall__bar');
+      var sortButtons = Array.prototype.slice.call(wall.querySelectorAll('[data-guestbook-sort]'));
       if (!state || !list || !more) return;
+      // The page's own postcard sits above the wall, in the same wrapper.
+      var root = wall.closest('.guestbook') || wall;
+      var totalMark = root.querySelector('[data-guestbook-total]');
+      var writeLink = root.querySelector('[data-guestbook-write]');
 
       var avatarFallback = safeRemoteUrl(wall.dataset.avatarFallback, 'image');
       var pageSize = parseInt(wall.dataset.pageSize, 10);
@@ -567,6 +571,12 @@
       var originalMessages = [];
       var isRandom = true;
       var truncated = false;
+      // Where the real comment section below mounts; fallback jump target.
+      var mountId = system === 'artalk' ? 'artalk-comments' : 'tcomment';
+
+      function prefersReducedMotion() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      }
 
       function shuffleArray(array) {
         var a = array.slice();
@@ -578,34 +588,6 @@
         }
         return a;
       }
-
-      function updateSortButton() {
-        if (!sortBtn) return;
-        sortBtn.hidden = false;
-        var iconTime = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: middle;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
-        var iconShuffle = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: middle;"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>';
-        sortBtn.innerHTML = (isRandom ? iconTime : iconShuffle) + '<span>' + (isRandom ? t('guestbook.sort_time') : t('guestbook.sort_random')) + '</span>';
-      }
-
-      if (sortBtn) {
-        sortBtn.addEventListener('click', function () {
-          isRandom = !isRandom;
-          messages = isRandom ? shuffleArray(originalMessages) : originalMessages.slice();
-          list.classList.toggle('guestbook-wall__list--grid', !isRandom);
-          list.innerHTML = '';
-          shown = 0;
-          updateSortButton();
-          renderNext();
-        });
-      }
-      // Where the real comment section below mounts; fallback jump target.
-      var mountId = system === 'artalk' ? 'artalk-comments' : 'tcomment';
-
-      // Card look (envelope color + tilt) is derived from a hash of the
-      // comment id: stable across reloads (no layout jumps), still "random"
-      // across the wall. Paper palettes live in guestbook.styl (--p0..--p4).
-      var PAPER_COUNT = 5;
-      var ROTATION_COUNT = 8;
 
       function setState(message, isError) {
         state.textContent = message || '';
@@ -639,21 +621,102 @@
         return { src: safeSrc, isEmotion: !!isEmotion };
       }
 
+      // ---- Postmarks ----
+      var SVG_NS = 'http://www.w3.org/2000/svg';
+
+      function svgNode(name, attrs, text) {
+        var node = document.createElementNS(SVG_NS, name);
+        Object.keys(attrs || {}).forEach(function (key) {
+          node.setAttribute(key, attrs[key]);
+        });
+        if (text != null) node.textContent = text;
+        return node;
+      }
+
+      // A postmark names the office it was struck at; here that is the site.
+      var postOffice = String(window.location.hostname || '').replace(/^www\./i, '').toUpperCase();
+      if (postOffice.length > 22) postOffice = '';
+      var wallLabel = t('guestbook.label').toUpperCase();
+
+      // Circular date stamp. `rows` are struck across the middle
+      // ({ text, size, y } in a 100-unit box), `top` / `bottom` run around the
+      // ring along the arcs defined once in guestbook.ejs.
+      function createPostmark(options) {
+        var svg = svgNode('svg', {
+          'class': 'guestbook-postmark',
+          viewBox: '0 0 100 100',
+          'aria-hidden': 'true',
+          focusable: 'false'
+        });
+        var ink = svgNode('g', { filter: 'url(#guestbook-ink)' });
+        ink.appendChild(svgNode('circle', { cx: 50, cy: 50, r: 46.5, fill: 'none', stroke: 'currentColor', 'stroke-width': 2.6 }));
+        ink.appendChild(svgNode('circle', { cx: 50, cy: 50, r: 30.5, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.3 }));
+        [['#guestbook-arc-top', options.top], ['#guestbook-arc-bottom', options.bottom]].forEach(function (ring) {
+          if (!ring[1]) return;
+          var label = svgNode('text', { 'class': 'guestbook-postmark__ring', fill: 'currentColor' });
+          var arc = svgNode('textPath', { href: ring[0], startOffset: '50%', 'text-anchor': 'middle' }, ring[1]);
+          // older WebKit only follows the xlink form
+          arc.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', ring[0]);
+          label.appendChild(arc);
+          ink.appendChild(label);
+        });
+        (options.rows || []).forEach(function (row) {
+          ink.appendChild(svgNode('text', {
+            'class': 'guestbook-postmark__row',
+            x: 50,
+            y: row.y,
+            'font-size': row.size,
+            'text-anchor': 'middle',
+            fill: 'currentColor'
+          }, row.text));
+        });
+        svg.appendChild(ink);
+        return svg;
+      }
+
+      function pad2(value) {
+        return value < 10 ? '0' + value : String(value);
+      }
+
+      function datePostmark(created) {
+        var date = created ? new Date(created) : null;
+        if (!date || isNaN(date.getTime())) return null;
+        return createPostmark({
+          top: postOffice || wallLabel,
+          bottom: postOffice ? wallLabel : '',
+          rows: [
+            { text: pad2(date.getMonth() + 1) + '.' + pad2(date.getDate()), size: 22, y: 55.5 },
+            { text: String(date.getFullYear()), size: 11.5, y: 69.5 }
+          ]
+        });
+      }
+
+      // ---- Stamps ----
       function fallbackAvatar(nick) {
         var span = document.createElement('span');
         span.className = 'guestbook-card__avatar guestbook-card__avatar--text';
-        span.setAttribute('aria-hidden', 'true');
         var glyph = Array.from(String(nick || '').trim())[0] || '✿';
         span.textContent = glyph.toLocaleUpperCase ? glyph.toLocaleUpperCase() : glyph;
         return span;
       }
 
-      function stampAvatar(avatar) {
-        var stamp = document.createElement('span');
-        stamp.className = 'guestbook-card__stamp';
-        stamp.setAttribute('aria-hidden', 'true');
-        stamp.appendChild(avatar);
-        return stamp;
+      function createAvatar(message) {
+        if (!message.avatar) return fallbackAvatar(message.nick);
+        var img = document.createElement('img');
+        img.className = 'guestbook-card__avatar';
+        img.src = message.avatar;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.referrerPolicy = 'no-referrer';
+        img.addEventListener('error', function () {
+          if (avatarFallback && img.dataset.flatpaperAvatarFallback !== '1' && img.src !== avatarFallback) {
+            img.dataset.flatpaperAvatarFallback = '1';
+            img.src = avatarFallback;
+            return;
+          }
+          if (img.parentNode) img.parentNode.replaceChild(fallbackAvatar(message.nick), img);
+        });
+        return img;
       }
 
       function jumpToComment(anchorId) {
@@ -661,8 +724,7 @@
         var precise = !!target;
         if (!target) target = document.getElementById(mountId);
         if (!target) return;
-        var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+        target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'center' });
         if (precise) {
           target.classList.add('guestbook-jump-target');
           window.setTimeout(function () {
@@ -671,53 +733,67 @@
         }
       }
 
-      function createCard(message) {
+      // ---- Layout ----
+      // The list is a grid of thin rows and every card spans as many of them
+      // as it is tall, so cards pack like masonry while the DOM (and reading)
+      // order still runs left to right. ROW_UNIT matches grid-auto-rows in
+      // guestbook.styl. Without ResizeObserver the list falls back to plain
+      // CSS columns.
+      var ROW_UNIT = 2;
+      var canMeasure = 'ResizeObserver' in window;
+      list.classList.toggle('guestbook-wall__list--flow', !canMeasure);
+
+      function fitCard(card) {
+        var item = card.parentNode;
+        if (!item || !card.offsetHeight) return;
+        // A long message is cut after a few lines until the reader opens it.
+        var text = card.querySelector('.guestbook-card__text');
+        if (text && !card.classList.contains('is-open')) {
+          card.classList.toggle('is-clipped', text.scrollHeight > text.clientHeight + 2);
+        }
+        if (!canMeasure) return;
+        var gap = parseFloat(window.getComputedStyle(list).columnGap) || 0;
+        item.style.gridRowEnd = 'span ' + Math.max(1, Math.ceil((card.offsetHeight + gap) / ROW_UNIT));
+      }
+
+      var cardObserver = canMeasure ? new ResizeObserver(function (entries) {
+        entries.forEach(function (entry) {
+          fitCard(entry.target);
+        });
+      }) : null;
+
+      // Card look is derived from a hash of the comment id: stable across
+      // reloads and re-sorts, still varied across the page. The matching
+      // rules live in guestbook.styl.
+      var PAPERS = ['plain', 'plain', 'plain', 'airmail', 'kraft'];
+      var INKS = ['black', 'black', 'black', 'blue', 'red'];
+      var HUE_COUNT = 6;
+      var SHORT_TEXT = 14;
+
+      function createCard(message, order) {
         var seed = hashSeed(message.anchorId || message.nick + message.created);
         var item = document.createElement('li');
-        item.className = 'guestbook-card-wrap';
+        item.className = 'guestbook-wall__item';
 
-        var card = document.createElement('div');
-        // Tilt is derived purely from the comment's seed so a card keeps the
-        // same angle across reloads/re-sorts (no layout jumps); paper color
-        // and translation below are likewise seed-only.
-        var rotationIndex = seed % ROTATION_COUNT;
-        card.className = 'guestbook-card guestbook-card--p' + (seed % PAPER_COUNT) + ' guestbook-card--r' + rotationIndex;
+        var card = document.createElement('article');
+        card.className = 'guestbook-card is-dealt'
+          + ' guestbook-card--' + PAPERS[seed % PAPERS.length]
+          + ' guestbook-card--hue' + ((seed >>> 3) % HUE_COUNT)
+          + ' guestbook-card--ink-' + INKS[(seed >>> 6) % INKS.length];
+        card.style.setProperty('--gb-tilt', ((((seed >>> 9) % 9) - 4) * 0.4).toFixed(1) + 'deg');
+        card.style.setProperty('--gb-stamp-tilt', (((seed >>> 12) % 7) - 3) + 'deg');
+        card.style.setProperty('--gb-mark-tilt', (((seed >>> 15) % 25) - 12) + 'deg');
+        card.style.setProperty('--gb-order', order);
 
-        // Add random small translation to make it look slightly imperfect but avoid heavy overlaps
-        var tx = (seed % 7) - 3; // -3 to 3
-        var ty = ((seed * 7) % 7) - 3; // -3 to 3
-        card.style.setProperty('--gb-tx', tx + 'px');
-        card.style.setProperty('--gb-ty', ty + 'px');
+        var head = document.createElement('header');
+        head.className = 'guestbook-card__head';
 
-        var meta = document.createElement('div');
-        meta.className = 'guestbook-card__meta';
-
-        if (message.avatar) {
-          var img = document.createElement('img');
-          img.className = 'guestbook-card__avatar';
-          img.src = message.avatar;
-          img.alt = '';
-          img.loading = 'lazy';
-          img.referrerPolicy = 'no-referrer';
-          img.addEventListener('error', function () {
-            if (avatarFallback && img.dataset.flatpaperAvatarFallback !== '1' && img.src !== avatarFallback) {
-              img.dataset.flatpaperAvatarFallback = '1';
-              img.src = avatarFallback;
-              return;
-            }
-            if (img.parentNode) img.parentNode.replaceChild(fallbackAvatar(message.nick), img);
-          });
-          meta.appendChild(stampAvatar(img));
-        } else {
-          meta.appendChild(stampAvatar(fallbackAvatar(message.nick)));
-        }
-
-        var who = document.createElement('div');
-        who.className = 'guestbook-card__who';
+        var from = document.createElement('div');
+        from.className = 'guestbook-card__from';
         var nick = document.createElement('span');
         nick.className = 'guestbook-card__nick';
         nick.textContent = message.nick;
-        who.appendChild(nick);
+        from.appendChild(nick);
         var dateLabel = formatDate(message.created);
         if (dateLabel) {
           var time = document.createElement('time');
@@ -725,22 +801,45 @@
           time.textContent = dateLabel;
           time.dateTime = new Date(message.created).toISOString();
           if (message.relativeTime) time.title = message.relativeTime;
-          who.appendChild(time);
+          from.appendChild(time);
         }
-        meta.appendChild(who);
+        head.appendChild(from);
 
-        card.appendChild(meta);
+        // Stamp and postmark repeat what the sender line already says.
+        var postage = document.createElement('div');
+        postage.className = 'guestbook-card__postage';
+        postage.setAttribute('aria-hidden', 'true');
+        var stamp = document.createElement('span');
+        stamp.className = 'guestbook-card__stamp';
+        var stampPaper = document.createElement('span');
+        stampPaper.className = 'guestbook-card__stamp-paper';
+        stampPaper.appendChild(createAvatar(message));
+        stamp.appendChild(stampPaper);
+        postage.appendChild(stamp);
+        var postmark = datePostmark(message.created);
+        if (postmark) {
+          var mark = document.createElement('span');
+          mark.className = 'guestbook-card__postmark';
+          mark.appendChild(postmark);
+          postage.appendChild(mark);
+        }
+        head.appendChild(postage);
+        card.appendChild(head);
+
+        var body = document.createElement('div');
+        body.className = 'guestbook-card__body';
 
         if (message.text) {
           var text = document.createElement('p');
           text.className = 'guestbook-card__text';
           text.textContent = message.text;
-          card.appendChild(text);
+          body.appendChild(text);
         }
 
+        var hasPhoto = false;
         if (message.images && message.images.length > 0) {
-          var imgContainer = document.createElement('div');
-          imgContainer.className = 'guestbook-card__images';
+          var photos = document.createElement('div');
+          photos.className = 'guestbook-card__photos';
           var hasFancybox = document.documentElement.getAttribute('data-fancybox-enabled') === '1';
           message.images.forEach(function (imgData) {
             var src = safeRemoteUrl(typeof imgData === 'string' ? imgData : imgData.src, 'image');
@@ -751,19 +850,39 @@
             img.alt = '';
             img.loading = 'lazy';
             img.referrerPolicy = 'no-referrer';
-            img.className = isEmotion ? 'guestbook-card__image guestbook-card__image--emotion' : 'guestbook-card__image';
+            img.className = isEmotion ? 'guestbook-card__photo guestbook-card__photo--emotion' : 'guestbook-card__photo';
             if (hasFancybox && !isEmotion) {
               var a = document.createElement('a');
               a.href = src;
               a.setAttribute('data-fancybox', 'guestbook-wall');
               a.appendChild(img);
-              imgContainer.appendChild(a);
+              photos.appendChild(a);
             } else {
-              imgContainer.appendChild(img);
+              photos.appendChild(img);
             }
+            hasPhoto = true;
           });
-          card.appendChild(imgContainer);
+          if (hasPhoto) body.appendChild(photos);
         }
+        card.appendChild(body);
+
+        // A few words alone on a card are written large, as on a real one.
+        if (message.text && !hasPhoto && message.text.indexOf('\n') === -1 && Array.from(message.text).length <= SHORT_TEXT) {
+          card.classList.add('guestbook-card--short');
+        }
+
+        var foot = document.createElement('footer');
+        foot.className = 'guestbook-card__foot';
+
+        var expand = document.createElement('button');
+        expand.type = 'button';
+        expand.className = 'guestbook-card__expand';
+        expand.textContent = t('guestbook.expand');
+        expand.addEventListener('click', function () {
+          card.classList.add('is-open');
+          card.classList.remove('is-clipped');
+        });
+        foot.appendChild(expand);
 
         var jump = document.createElement('a');
         jump.className = 'guestbook-card__jump';
@@ -773,48 +892,86 @@
           event.preventDefault();
           jumpToComment(message.anchorId);
         });
-
-        card.appendChild(jump);
-
-        // Add a hand-drawn doodle to roughly 50% of the cards based on hash seed
-        if (seed % 2 === 0) {
-          var doodles = [
-            '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5c-4.5-4-9-8-9-12.5 0-2.5 2-4.5 4.5-4.5 2 0 3.5 1.5 4.5 3 1-1.5 2.5-3 4.5-3 2.5 0 4.5 2 4.5 4.5 0 4.5-4.5 8.5-9 12.5z"/></svg>', // heart
-            '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.5 7h7l-5.5 4.5 2 7.5-6-5-6 5 2-7.5-5.5-4.5h7z"/></svg>', // star
-            '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>', // smiley
-            '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6l6 6-6 6"/></svg>' // arrow
-          ];
-          var doodleIndex = (seed % 11) % doodles.length;
-          var posIndex = (seed % 17) % 5;
-          var doodleWrapper = document.createElement('div');
-          doodleWrapper.className = 'guestbook-card__doodle guestbook-card__doodle--pos' + posIndex;
-          doodleWrapper.setAttribute('aria-hidden', 'true');
-          doodleWrapper.innerHTML = doodles[doodleIndex];
-          card.appendChild(doodleWrapper);
-        }
+        foot.appendChild(jump);
+        card.appendChild(foot);
 
         item.appendChild(card);
         return item;
       }
 
+      function clearList() {
+        if (cardObserver) cardObserver.disconnect();
+        list.innerHTML = '';
+        shown = 0;
+      }
+
       function renderNext() {
         var next = messages.slice(shown, shown + pageSize);
-        next.forEach(function (message) {
-          list.appendChild(createCard(message));
+        next.forEach(function (message, index) {
+          var item = createCard(message, index);
+          list.appendChild(item);
+          fitCard(item.firstChild);
+          if (cardObserver) cardObserver.observe(item.firstChild);
         });
         shown += next.length;
         more.hidden = shown >= messages.length;
       }
 
+      function setOrder(random) {
+        isRandom = random;
+        sortButtons.forEach(function (button) {
+          button.setAttribute('aria-pressed', String((button.dataset.guestbookSort === 'random') === isRandom));
+        });
+      }
+
+      sortButtons.forEach(function (button) {
+        button.addEventListener('click', function () {
+          var random = button.dataset.guestbookSort === 'random';
+          // Pressing "shuffled" again deals a new order; "latest" has only one.
+          if (!random && !isRandom) return;
+          setOrder(random);
+          messages = isRandom ? shuffleArray(originalMessages) : originalMessages.slice();
+          clearList();
+          renderNext();
+        });
+      });
+
+      // The total is struck onto the page's own postcard as a postmark.
       function updateSummary(total) {
-        var totalEl = wall.querySelector('[data-guestbook-stat="total"]');
-        if (totalEl && typeof total === 'number') totalEl.textContent = t('guestbook.total_count', total);
+        if (totalMark && typeof total === 'number') {
+          totalMark.textContent = '';
+          totalMark.appendChild(createPostmark({
+            top: postOffice || wallLabel,
+            bottom: t('guestbook.count_unit').toUpperCase(),
+            rows: [{ text: String(total), size: total > 999 ? 21 : (total > 99 ? 26 : 31), y: total > 999 ? 57.5 : 61 }]
+          }));
+          totalMark.setAttribute('role', 'img');
+          totalMark.setAttribute('aria-label', t('guestbook.total_count', total));
+          totalMark.hidden = false;
+        }
         var shownEl = wall.querySelector('[data-guestbook-stat="shown"]');
         if (shownEl && truncated) {
           shownEl.textContent = t('guestbook.latest_note', messages.length);
           shownEl.hidden = false;
         }
-        if (summary) summary.hidden = false;
+        if (bar) bar.hidden = false;
+      }
+
+      // "Write a message" leads down to the comment box and puts the cursor in it.
+      if (writeLink) {
+        writeLink.addEventListener('click', function (event) {
+          var mount = document.getElementById(mountId);
+          if (!mount) return;
+          event.preventDefault();
+          (mount.closest('.comments-section') || mount).scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+          var field = mount.querySelector('textarea');
+          if (!field) return;
+          try {
+            field.focus({ preventScroll: true });
+          } catch (e) {
+            field.focus();
+          }
+        });
       }
 
       // Each adapter resolves to { messages, total, truncated }: normalized
@@ -1006,15 +1163,13 @@
         originalMessages = result.messages || [];
         messages = isRandom ? shuffleArray(originalMessages) : originalMessages.slice();
         truncated = !!result.truncated;
-        list.innerHTML = '';
-        shown = 0;
+        clearList();
         if (!messages.length) {
           setState(t('guestbook.empty'));
           return;
         }
         setState('');
-        list.classList.toggle('guestbook-wall__list--grid', !isRandom);
-        updateSortButton();
+        setOrder(isRandom);
         renderNext();
         updateSummary(result.total);
       }).catch(function () {

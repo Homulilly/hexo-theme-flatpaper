@@ -92,7 +92,7 @@ top_img: /images/pages/links.jpg
 ---
 ```
 
-Page top images only use the current page's `top_img`. There is no theme-level fallback or configuration for pages; leaving `top_img` empty renders no image.
+Page top images only use the current page's `top_img`. There is no theme-level fallback or configuration for pages; leaving `top_img` empty renders no image. The one exception is the guestbook page, which also reads `cover`; see "Guestbook Page" below.
 
 For a static 404 page, create `source/404.md` in the Hexo site:
 
@@ -175,7 +175,7 @@ With a GitHub raw URL, you do not need to bind GitHub Pages or a custom domain t
 
 ## Guestbook Page
 
-`type: guestbook` re-renders the page's own comments as a "message wall": each message becomes a colored sticky note taped to the wall. Paper tint, tape color and tilt are derived deterministically from the comment id, while the wall opens in random order by default and can be switched to latest-first order. The regular comment section stays at the bottom of the page — visitors write there, and the message lands on the wall after a refresh:
+`type: guestbook` lays the page out as mail spread on the desk. The page title and body are one large postcard at the top. Its "Write a message" stamp jumps to the comment box at the bottom, and the message total is struck beside the stamp as a postmark. The page's own comments are re-rendered as postcards: nickname and date top left, a perforated stamp (the avatar) and a postmark carrying the message date top right, the message on ruled lines. Paper (plain card, airmail border, kraft), stamp hue, postmark ink and tilt are derived deterministically from the comment id. Cards open in random order and can be switched to latest-first. The regular comment section stays at the bottom of the page — visitors write there, and the message appears on the page after a refresh:
 
 ```yaml
 ---
@@ -185,16 +185,19 @@ page_size: 12
 ---
 ```
 
-Prerequisite: the theme must have Twikoo (`comments: twikoo` + `twikoo.envId`) or Artalk (`comments: artalk` + `artalk.server`) enabled. Without either, the wall shows a hint and the bottom comment section is unaffected.
+Prerequisite: the theme must have Twikoo (`comments: twikoo` + `twikoo.envId`) or Artalk (`comments: artalk` + `artalk.server`) enabled. Without either, the page shows a hint, the "Write a message" stamp is left out, and the bottom comment section is unaffected.
 
 Behavior notes:
 
-- The wall shows top-level messages only (up to the latest 100). Threaded replies live in the comment section below; every card has a "view original comment" link that jumps there.
-- The sort control toggles between the default random order and latest-first order. Latest-first mode uses a grid layout so cards read left to right.
-- Wall cards render plain text plus image and emote thumbnails extracted from Twikoo HTML or Artalk markdown/HTML. Rich formatting is not re-rendered on cards, and unsafe image URLs are ignored; the original comment section still shows the full comment UI.
-- Twikoo avatars show on the cards; Artalk's public API returns no avatar URL, so its cards use initial-letter avatars.
+- Only top-level messages are shown (up to the latest 100). Threaded replies live in the comment section below; every postcard has a "view original comment" link that jumps there.
+- "Shuffled / Latest" switches the order, and pressing "Shuffled" again deals a new one. Both orders lay cards out left to right, and postcards of different heights pack into the columns automatically.
+- Postcards render plain text plus image and emote thumbnails extracted from Twikoo HTML or Artalk markdown/HTML. Rich formatting is not re-rendered, and unsafe image URLs are ignored; the original comment section still shows the full comment UI.
+- A very short message (up to 14 characters, one line, no image) is written large. A message longer than 8 lines is folded until the reader presses "Read more".
+- Twikoo avatars are printed on the stamps; Artalk's public API returns no avatar URL, so its stamps use the nickname's initial.
+- The place named on each postmark is the site's hostname, and its date is the message date.
 - `page_size` controls how many cards render per batch (default 12, max 50); the rest load via the "show more" button.
-- The page's markdown body renders above the wall and works as an intro.
+- The page's markdown body is written on the large postcard at the top and works as an intro; `subtitle` shows under the title. `author` from the site `_config.yml` appears in the "To …" line.
+- The large postcard can carry a picture: set `top_img` or `cover` in the front matter. `top_img` wins when both are set, and `top_img: false` turns the picture off. With a picture, the title sits on its lower edge and the "Write a message" stamp is stuck where the picture meets the paper.
 
 ## Stacked Album
 

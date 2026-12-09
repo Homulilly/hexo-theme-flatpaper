@@ -1,11 +1,13 @@
 <%
-// Guestbook wall (`type: guestbook` front-matter). The article body becomes a
-// wall of sticker/letter cards re-rendered from the page's own comments; the
-// regular comments section below (layout.ejs) stays the place to actually
-// write and reply. Client JS (main.js) picks the adapter by
-// `data-guestbook-system`: Twikoo goes through the already-loaded SDK's
-// getRecentComments, Artalk through its public REST API — its pageKey must
-// match what comments.ejs passes to Artalk.init (the page permalink).
+// Guestbook (`type: guestbook` front-matter). Mail laid out on the desk: the
+// page's own title and intro are one large postcard, and below it every
+// top-level comment is re-rendered as a postcard with a perforated stamp (the
+// avatar) and a postmark (the date). The regular comments section below
+// (layout.ejs) stays the place to write and reply.
+// Client JS (main.js) picks the adapter by `data-guestbook-system`: Twikoo
+// goes through the already-loaded SDK's getRecentComments, Artalk through its
+// public REST API — its pageKey must match what comments.ejs passes to
+// Artalk.init (the page permalink).
 var sys = theme.comments ? String(theme.comments).toLowerCase() : '';
 var tk = theme.twikoo || {};
 var ak = theme.artalk || {};
@@ -25,25 +27,71 @@ if (!pageSize || pageSize < 1) pageSize = 12;
 if (pageSize > 50) pageSize = 50;
 var avatarFallback = flatpaper_safe_url(url_for('/images/icon-error.webp'), 'image');
 var pageTopImg = flatpaper_page_top_img_info(page);
+// The page's postcard also takes its picture from `cover`: `top_img` wins
+// when both are set, and `top_img: false` still turns the picture off.
+if (!pageTopImg.src && !pageTopImg.disabled && typeof page.cover === 'string' && page.cover.trim()) {
+  var coverSrc = flatpaper_safe_url(url_for(page.cover), 'image');
+  if (coverSrc) pageTopImg = { src: coverSrc, raw: page.cover, source: 'cover', disabled: false };
+}
+var pageTitle = page.title || flatpaper_i18n('guestbook.title');
+var siteAuthor = String(config.author || '').trim();
 %>
 
-<div class="article-tape-wrap">
-<span class="tape tape--top-right" aria-hidden="true"></span>
-<article class="article-paper guestbook-page<%= pageTopImg.src ? ' article-paper--with-top-img article-paper--page-top-img' : '' %>">
-  <%- partial('_partial/page-top-img', { topImg: pageTopImg, label: page.title || flatpaper_i18n('guestbook.title') }) %>
-  <header class="article-header">
-    <span class="label-pill"><%= flatpaper_i18n('guestbook.label') %></span>
-    <h1><%= page.title || flatpaper_i18n('guestbook.title') %></h1>
-    <% if (page.subtitle) { %>
-      <p class="guestbook-subtitle"><%= page.subtitle %></p>
-    <% } %>
-  </header>
+<div class="guestbook">
+  <%# Shared by every postmark on the page: the two arcs their ring text
+      follows, and the worn-ink filter. %>
+  <svg class="guestbook-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <path id="guestbook-arc-top" d="M 14.5 50 A 35.5 35.5 0 0 1 85.5 50" />
+      <path id="guestbook-arc-bottom" d="M 7.5 50 A 42.5 42.5 0 0 0 92.5 50" />
+      <filter id="guestbook-ink" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.62" numOctaves="2" seed="7" result="grain" />
+        <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.1 1.75" result="worn" />
+        <feComposite in="SourceGraphic" in2="worn" operator="in" />
+      </filter>
+    </defs>
+  </svg>
 
-  <% if (page.content && page.content.trim()) { %>
-    <div class="article-content guestbook-intro">
-      <%- page.content %>
+  <article class="article-paper guestbook-page<%= pageTopImg.src ? ' article-paper--with-top-img article-paper--page-top-img' : '' %>">
+    <%- partial('_partial/page-top-img', { topImg: pageTopImg, label: pageTitle }) %>
+    <div class="guestbook-hero<%= wallEnabled ? '' : ' guestbook-hero--plain' %>">
+      <div class="guestbook-hero__message">
+        <header class="article-header guestbook-hero__header">
+          <h1><span class="guestbook-hero__title"><%= pageTitle %></span></h1>
+          <% if (page.subtitle) { %>
+            <p class="guestbook-subtitle"><%= page.subtitle %></p>
+          <% } %>
+        </header>
+        <% if (page.content && page.content.trim()) { %>
+          <div class="article-content guestbook-intro">
+            <%- page.content %>
+          </div>
+        <% } %>
+      </div>
+
+      <% if (wallEnabled) { %>
+      <aside class="guestbook-hero__address">
+        <div class="guestbook-hero__postage">
+          <span class="guestbook-hero__postmark" data-guestbook-total hidden></span>
+          <a class="guestbook-hero__stamp" href="#<%= commentAnchor %>" data-guestbook-write>
+            <svg class="guestbook-hero__stamp-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M4.2 19.8c.5-2.3 1.1-4 2-5.4L15.9 4.7a2.2 2.2 0 0 1 3.2 3.1L9.5 17.6c-1.5.9-3.1 1.6-5.3 2.2Z" />
+              <path d="M14.2 6.5l3.2 3.2" />
+              <path d="M12.6 20.2c2.3-.5 4.6-.4 7 .1" />
+            </svg>
+            <span class="guestbook-hero__stamp-label"><%= flatpaper_i18n('guestbook.write') %></span>
+          </a>
+        </div>
+        <div class="guestbook-hero__lines">
+          <% if (siteAuthor) { %>
+            <p class="guestbook-hero__to"><%= flatpaper_i18n('guestbook.to', siteAuthor) %></p>
+          <% } %>
+          <p class="guestbook-hero__hint"><%= flatpaper_i18n('guestbook.write_hint') %></p>
+        </div>
+      </aside>
+      <% } %>
     </div>
-  <% } %>
+  </article>
 
   <section
     class="guestbook-wall"
@@ -60,16 +108,16 @@ var pageTopImg = flatpaper_page_top_img_info(page);
     data-avatar-fallback="<%= avatarFallback %>"
     aria-label="<%= flatpaper_i18n('guestbook.title') %>"
   >
-    <div class="guestbook-wall__summary" hidden>
-      <span class="guestbook-wall__stat" data-guestbook-stat="total"></span>
-      <span class="guestbook-wall__stat" data-guestbook-stat="shown" hidden></span>
-      <button class="guestbook-wall__sort" type="button" data-guestbook-sort hidden></button>
-      <a class="guestbook-wall__write" href="#<%= commentAnchor %>"><%= flatpaper_i18n('guestbook.write_hint') %></a>
+    <div class="guestbook-wall__bar" hidden>
+      <span class="guestbook-wall__note" data-guestbook-stat="shown" hidden></span>
+      <div class="guestbook-wall__sort" role="group" aria-label="<%= flatpaper_i18n('guestbook.sort_label') %>">
+        <button class="guestbook-wall__sort-option" type="button" data-guestbook-sort="random" aria-pressed="true"><%= flatpaper_i18n('guestbook.sort_random') %></button>
+        <button class="guestbook-wall__sort-option" type="button" data-guestbook-sort="latest" aria-pressed="false"><%= flatpaper_i18n('guestbook.sort_time') %></button>
+      </div>
     </div>
 
     <p class="guestbook-wall__state" data-guestbook-state aria-live="polite"><%= wallEnabled ? flatpaper_i18n('guestbook.loading') : flatpaper_i18n('guestbook.missing_config') %></p>
     <ul class="guestbook-wall__list" data-guestbook-list></ul>
     <button class="guestbook-wall__more" type="button" data-guestbook-more hidden><%= flatpaper_i18n('guestbook.load_more') %></button>
   </section>
-</article>
 </div>

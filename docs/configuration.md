@@ -300,7 +300,7 @@ top_img: /images/pages/links.jpg
 ---
 ```
 
-There is no theme-level page top image option. Pages without `top_img` render without a top image, and page top images do not fall back to `cover`, `thumbnail`, `image`, `banner`, or inline images.
+There is no theme-level page top image option. Pages without `top_img` render without a top image, and page top images do not fall back to `cover`, `thumbnail`, `image`, `banner`, or inline images. The guestbook page (`type: guestbook`) is the exception: without `top_img` it uses `cover`.
 
 ## Reactions
 

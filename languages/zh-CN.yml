@@ -62,18 +62,23 @@ friends_feed:
 guestbook:
   label: 留言板
   title: 留言板
-  loading: 正在铺开留言墙…
-  missing_config: "留言墙需要评论系统：请在主题配置中设置 comments: twikoo（并填写 envId）或 comments: artalk（并填写 server）。"
+  loading: 正在加载留言…
+  missing_config: "留言板需要评论系统：请在主题配置中设置 comments: twikoo（并填写 envId）或 comments: artalk（并填写 server）。"
   load_failed: 留言加载失败，请稍后再试。
-  empty: 墙上还空着，来贴第一张留言吧！
+  empty: 还没有留言，来写第一条吧。
   load_more: 展开更多留言
   total_count: "共 %d 条留言"
-  latest_note: 墙上展示最新 %d 条
+  count_unit: 条留言
+  latest_note: 这里展示最新的 %d 条
   jump_to_comment: 查看留言
-  sort_time: 查看最新
-  sort_random: 随机排序
+  expand: 展开全文
+  sort_label: 排序方式
+  sort_time: 最新
+  sort_random: 随机
   anonymous: 匿名访客
-  write_hint: 在下方留言，刷新后就会贴到墙上
+  write: 写留言
+  to: "寄给 %s"
+  write_hint: 在页面下方写留言，刷新后会出现在这里。
 
 post:
   scroll_to_comments: 跳转到评论区

@@ -62,18 +62,23 @@ friends_feed:
 guestbook:
   label: Guestbook
   title: Guestbook
-  loading: Unrolling the message wall...
-  missing_config: "The wall needs a comment system: set comments: twikoo (with envId) or comments: artalk (with server) in the theme config."
+  loading: Loading messages…
+  missing_config: "The guestbook needs a comment system: set comments: twikoo (with envId) or comments: artalk (with server) in the theme config."
   load_failed: Failed to load messages. Try again later.
-  empty: The wall is still empty — stick the first note!
+  empty: No messages yet. Write the first one.
   load_more: Show more messages
   total_count: "%d messages in total"
-  latest_note: Showing the latest %d on the wall
+  count_unit: messages
+  latest_note: Showing the latest %d
   jump_to_comment: View original comment
-  sort_time: View latest
-  sort_random: Random order
+  expand: Read more
+  sort_label: Sort order
+  sort_time: Latest
+  sort_random: Shuffled
   anonymous: Anonymous
-  write_hint: Leave a message below; it lands on the wall after a refresh
+  write: Write a message
+  to: "To %s"
+  write_hint: Write in the comment box below. Your message appears here after a refresh.
 
 post:
   scroll_to_comments: Jump to comments

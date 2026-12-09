@@ -300,7 +300,7 @@ top_img: /images/pages/links.jpg
 ---
 ```
 
-没有主题级页面顶部图配置。页面未填写 `top_img` 时不会渲染顶部图，且页面顶部图不会回退到 `cover`、`thumbnail`、`image`、`banner` 或正文图片。
+没有主题级页面顶部图配置。页面未填写 `top_img` 时不会渲染顶部图，且页面顶部图不会回退到 `cover`、`thumbnail`、`image`、`banner` 或正文图片。留言板页面（`type: guestbook`）例外：未填写 `top_img` 时会使用 `cover`。
 
 ## Reaction 按钮
 

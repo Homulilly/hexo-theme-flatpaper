@@ -85,7 +85,7 @@ home_hero:
 
 当 `post_top_img.mode` 为 `top_img` 或 `fallback` 时，文章页顶部会渲染解析到的顶部图。标题直接叠加在图片上，图片在下方渐变回纸面。文章 front-matter 中的 `top_img` 优先级最高，`top_img: false` 可关闭单篇顶部图。
 
-独立页面和特殊 `type:` 页面也支持页面自己的 `top_img`。页面顶部图不读取 `post_top_img`，也不回退到其它字段；只有当前页面 front-matter 写了 `top_img` 时才会显示。
+独立页面和特殊 `type:` 页面也支持页面自己的 `top_img`。页面顶部图不读取 `post_top_img`，也不回退到其它字段；只有当前页面 front-matter 写了 `top_img` 时才会显示。留言板页面例外：未填写 `top_img` 时会使用 `cover`。
 
 ## 搜索
 
