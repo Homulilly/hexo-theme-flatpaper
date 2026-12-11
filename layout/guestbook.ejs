@@ -111,8 +111,8 @@ var siteAuthor = String(config.author || '').trim();
     <div class="guestbook-wall__bar" hidden>
       <span class="guestbook-wall__note" data-guestbook-stat="shown" hidden></span>
       <div class="guestbook-wall__sort" role="group" aria-label="<%= flatpaper_i18n('guestbook.sort_label') %>">
-        <button class="guestbook-wall__sort-option" type="button" data-guestbook-sort="random" aria-pressed="true"><%= flatpaper_i18n('guestbook.sort_random') %></button>
-        <button class="guestbook-wall__sort-option" type="button" data-guestbook-sort="latest" aria-pressed="false"><%= flatpaper_i18n('guestbook.sort_time') %></button>
+        <button class="guestbook-wall__sort-option" type="button" data-guestbook-sort="latest" aria-pressed="true"><%= flatpaper_i18n('guestbook.sort_time') %></button>
+        <button class="guestbook-wall__sort-option" type="button" data-guestbook-sort="random" aria-pressed="false"><%= flatpaper_i18n('guestbook.sort_random') %></button>
       </div>
     </div>
 

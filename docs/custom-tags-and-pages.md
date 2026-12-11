@@ -175,7 +175,7 @@ With a GitHub raw URL, you do not need to bind GitHub Pages or a custom domain t
 
 ## Guestbook Page
 
-`type: guestbook` lays the page out as mail spread on the desk. The page title and body are one large postcard at the top. Its "Write a message" stamp jumps to the comment box at the bottom, and the message total is struck beside the stamp as a postmark. The page's own comments are re-rendered as postcards: nickname and date top left, a perforated stamp (the avatar) and a postmark carrying the message date top right, the message on ruled lines. Paper (plain card, airmail border, kraft), stamp hue, postmark ink and tilt are derived deterministically from the comment id. Cards open in random order and can be switched to latest-first. The regular comment section stays at the bottom of the page — visitors write there, and the message appears on the page after a refresh:
+`type: guestbook` lays the page out as mail spread on the desk. The page title and body are one large postcard at the top. Its "Write a message" stamp jumps to the comment box at the bottom, and the message total is struck beside the stamp as a postmark. The page's own comments are re-rendered as postcards: nickname and date top left, a perforated stamp (the avatar) and a postmark carrying the message date top right, the message on ruled lines. Paper (plain card, airmail border, kraft), stamp hue, postmark ink and tilt are derived deterministically from the comment id. Cards open latest-first and can be switched to a random order. The regular comment section stays at the bottom of the page — visitors write there, and the message appears on the page after a refresh:
 
 ```yaml
 ---
@@ -190,7 +190,7 @@ Prerequisite: the theme must have Twikoo (`comments: twikoo` + `twikoo.envId`) o
 Behavior notes:
 
 - Only top-level messages are shown (up to the latest 100). Threaded replies live in the comment section below; every postcard has a "view original comment" link that jumps there.
-- "Shuffled / Latest" switches the order, and pressing "Shuffled" again deals a new one. Both orders lay cards out left to right, and postcards of different heights pack into the columns automatically.
+- "Latest / Shuffled" switches the order, and pressing "Shuffled" again deals a new one. Both orders lay cards out left to right, and postcards of different heights pack into the columns automatically.
 - Postcards render plain text plus image and emote thumbnails extracted from Twikoo HTML or Artalk markdown/HTML. Rich formatting is not re-rendered, and unsafe image URLs are ignored; the original comment section still shows the full comment UI.
 - A very short message (up to 14 characters, one line, no image) is written large. A message longer than 8 lines is folded until the reader presses "Read more".
 - Twikoo avatars are printed on the stamps; Artalk's public API returns no avatar URL, so its stamps use the nickname's initial.

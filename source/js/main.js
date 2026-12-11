@@ -569,7 +569,7 @@
       var shown = 0;
       var messages = [];
       var originalMessages = [];
-      var isRandom = true;
+      var isRandom = false;
       var truncated = false;
       // Where the real comment section below mounts; fallback jump target.
       var mountId = system === 'artalk' ? 'artalk-comments' : 'tcomment';
