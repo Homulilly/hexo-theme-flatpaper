@@ -17,6 +17,7 @@
 .home-hero__nav-link,
 .site-footer a:not(.site-footer__icon-link),
 .fp-stacknav__link,
+.featured-paper h1 a,
 .article-content :not(sup) > a:not([class]):not([data-fancybox]) {
   background-image: linear-gradient(var(--marker), var(--marker));
   background-repeat: no-repeat;
@@ -28,13 +29,14 @@
     transform 0.2s ease;
 }
 
-/* Prose links, the home hero links and the stacked-album titles are
-   highlighted all the time: a faint stroke at rest (--marker-rest), and
-   hovering goes over it from the left with the full one, which deepens the
-   colour. */
+/* Prose links, the home hero links, the featured post title and the
+   stacked-album titles are highlighted all the time: a faint stroke at rest
+   (--marker-rest), and hovering goes over it from the left with the full one,
+   which deepens the colour. */
 .article-content :not(sup) > a:not([class]):not([data-fancybox]),
 .fp-stacknav__link,
-.home-hero__nav-link {
+.home-hero__nav-link,
+.featured-paper h1 a {
   background-image:
     linear-gradient(var(--marker), var(--marker)),
     linear-gradient(var(--marker-rest), var(--marker-rest));
@@ -79,6 +81,8 @@ a:focus-visible .marker-swipe,
 .site-footer a:not(.site-footer__icon-link):focus-visible,
 .fp-stacknav__link:hover,
 .fp-stacknav__link:focus-visible,
+.featured-paper h1 a:hover,
+.featured-paper h1 a:focus-visible,
 .article-content :not(sup) > a:not([class]):not([data-fancybox]):hover,
 .article-content :not(sup) > a:not([class]):not([data-fancybox]):focus-visible {
   background-size: 100% 0.42em;
@@ -95,6 +99,7 @@ a:focus-visible .marker-swipe,
   .home-hero__nav-link,
   .site-footer a:not(.site-footer__icon-link),
   .fp-stacknav__link,
+  .featured-paper h1 a,
   .article-content :not(sup) > a:not([class]):not([data-fancybox]) {
     transition: none;
   }
