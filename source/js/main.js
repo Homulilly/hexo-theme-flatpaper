@@ -700,8 +700,42 @@
         return span;
       }
 
+      // Gravatar and its mirrors (/avatar/<hash>) draw a generic face for
+      // anyone without an avatar (d=mp etc). With d=blank that face is a
+      // transparent image instead, so laying the photo over the lettered
+      // stamp shows the initial exactly when there is no avatar — no probe
+      // request, no 404. Returns '' for any other avatar URL.
+      function blankGravatarDefault(url) {
+        try {
+          var parsed = new URL(url);
+          if (!/\/avatar\/[0-9a-f]{32,64}(?:\.[a-z]+)?$/i.test(parsed.pathname)) return '';
+          if (!parsed.searchParams.has('d') && !/gravatar/i.test(parsed.hostname)) return '';
+          parsed.searchParams.set('d', 'blank');
+          parsed.searchParams.delete('f');
+          return parsed.href;
+        } catch (e) {
+          return '';
+        }
+      }
+
       function createAvatar(message) {
         if (!message.avatar) return fallbackAvatar(message.nick);
+        var layered = blankGravatarDefault(message.avatar);
+        if (layered) {
+          var stamp = fallbackAvatar(message.nick);
+          stamp.classList.add('guestbook-card__avatar--layered');
+          var photo = document.createElement('img');
+          photo.className = 'guestbook-card__avatar-photo';
+          photo.src = layered;
+          photo.alt = '';
+          photo.loading = 'lazy';
+          photo.referrerPolicy = 'no-referrer';
+          photo.addEventListener('error', function () {
+            if (photo.parentNode) photo.parentNode.removeChild(photo);
+          });
+          stamp.appendChild(photo);
+          return stamp;
+        }
         var img = document.createElement('img');
         img.className = 'guestbook-card__avatar';
         img.src = message.avatar;

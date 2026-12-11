@@ -193,7 +193,7 @@ Behavior notes:
 - "Latest / Shuffled" switches the order, and pressing "Shuffled" again deals a new one. Both orders lay cards out left to right, and postcards of different heights pack into the columns automatically.
 - Postcards render plain text plus image and emote thumbnails extracted from Twikoo HTML or Artalk markdown/HTML. Rich formatting is not re-rendered, and unsafe image URLs are ignored; the original comment section still shows the full comment UI.
 - A very short message (up to 14 characters, one line, no image) is written large. A message longer than 8 lines is folded until the reader presses "Read more".
-- Twikoo avatars are printed on the stamps; Artalk's public API returns no avatar URL, so its stamps use the nickname's initial.
+- Twikoo avatars are printed on the stamps. Gravatar avatars (and mirrors with `/avatar/<hash>` URLs) are requested with `d=blank` and laid over the nickname's initial, so a sender who never set an avatar shows the initial instead of Gravatar's grey placeholder. Artalk's public API returns no avatar URL, so its stamps always use the nickname's initial.
 - The place named on each postmark is the site's hostname, and its date is the message date.
 - `page_size` controls how many cards render per batch (default 12, max 50); the rest load via the "show more" button.
 - The page's markdown body is written on the large postcard at the top and works as an intro; `subtitle` shows under the title. `author` from the site `_config.yml` appears in the "To …" line.

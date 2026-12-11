@@ -529,6 +529,22 @@
   line-height: 1;
 }
 
+/* Gravatar photo laid over the initial; a sender without an avatar gets a
+   transparent image (d=blank), so the initial shows through */
+.guestbook-card__avatar--layered {
+  position: relative;
+  overflow: hidden;
+}
+
+.guestbook-card__avatar-photo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .guestbook-card__postmark {
   position: absolute;
   top: 4px;
