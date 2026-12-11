@@ -31,14 +31,9 @@
   text-decoration: none;
 }
 
-/* picked up off the desk: lifts and tips a little, alternating sides so a
-   row of cards does not lean the same way */
+/* picked up off the desk: lifts straight up */
 .post-card:hover {
-  transform: translateY(-3px) rotate(-0.5deg);
-}
-
-.post-card:nth-child(even):hover {
-  transform: translateY(-3px) rotate(0.5deg);
+  transform: translateY(-3px);
 }
 
 .post-card:focus-within::after {
