@@ -765,9 +765,10 @@
       // Card look is derived from a hash of the comment id: stable across
       // reloads and re-sorts, still varied across the page. The matching
       // rules live in guestbook.styl.
-      var PAPERS = ['plain', 'plain', 'plain', 'airmail', 'kraft'];
+      var PAPERS = ['plain', 'tint', 'tint', 'tint', 'airmail'];
       var INKS = ['black', 'black', 'black', 'blue', 'red'];
       var HUE_COUNT = 6;
+      var TINT_COUNT = 6;
       var SHORT_TEXT = 14;
 
       function createCard(message, order) {
@@ -776,8 +777,10 @@
         item.className = 'guestbook-wall__item';
 
         var card = document.createElement('article');
+        var paper = PAPERS[seed % PAPERS.length];
         card.className = 'guestbook-card is-dealt'
-          + ' guestbook-card--' + PAPERS[seed % PAPERS.length]
+          + ' guestbook-card--' + paper
+          + (paper === 'tint' ? ' guestbook-card--tint' + ((seed >>> 18) % TINT_COUNT) : '')
           + ' guestbook-card--hue' + ((seed >>> 3) % HUE_COUNT)
           + ' guestbook-card--ink-' + INKS[(seed >>> 6) % INKS.length];
         card.style.setProperty('--gb-tilt', ((((seed >>> 9) % 9) - 4) * 0.4).toFixed(1) + 'deg');

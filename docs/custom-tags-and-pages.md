@@ -175,7 +175,7 @@ With a GitHub raw URL, you do not need to bind GitHub Pages or a custom domain t
 
 ## Guestbook Page
 
-`type: guestbook` lays the page out as mail spread on the desk. The page title and body are one large postcard at the top. Its "Write a message" stamp jumps to the comment box at the bottom, and the message total is struck beside the stamp as a postmark. The page's own comments are re-rendered as postcards: nickname and date top left, a perforated stamp (the avatar) and a postmark carrying the message date top right, the message on ruled lines. Paper (plain card, airmail border, kraft), stamp hue, postmark ink and tilt are derived deterministically from the comment id. Cards open latest-first and can be switched to a random order. The regular comment section stays at the bottom of the page — visitors write there, and the message appears on the page after a refresh:
+`type: guestbook` lays the page out as mail spread on the desk. The page title and body are one large postcard at the top. Its "Write a message" stamp jumps to the comment box at the bottom, and the message total is struck beside the stamp as a postmark. The page's own comments are re-rendered as postcards: nickname and date top left, a perforated stamp (the avatar) and a postmark carrying the message date top right, the message on ruled lines. Paper (plain card, airmail border, or a pastel tint of yellow, pink, blue, green, violet or orange), stamp hue, postmark ink and tilt are derived deterministically from the comment id. Cards open latest-first and can be switched to a random order. The regular comment section stays at the bottom of the page — visitors write there, and the message appears on the page after a refresh:
 
 ```yaml
 ---

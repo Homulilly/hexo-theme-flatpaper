@@ -99,9 +99,11 @@
     background-color: var(--dash);
   }
 
-  .guestbook-card--kraft {
-    --gb-card-muted: var(--gb-kraft-ink);
-    --gb-rule: var(--dash);
+  /* no colour mixing: tinted cards fall back to plain stock */
+  .guestbook-card--tint {
+    --gb-card: var(--paper);
+    --gb-card-muted: var(--muted);
+    --gb-rule: var(--line);
   }
 
   .guestbook-card__avatar--text {

@@ -2,8 +2,8 @@
 /* Mail laid out on the desk: the page's own postcard (title, intro, and the
    stamp that leads to the comment box) and under it one postcard per message:
    sender top left, a perforated stamp (the avatar) and a postmark (the date)
-   top right, the message on ruled lines. Paper, stamp hue, ink colour and
-   tilt come from a stable per-comment hash in main.js. */
+   top right, the message on ruled lines. Paper, card tint, stamp hue, ink
+   colour and tilt come from a stable per-comment hash in main.js. */
 
 /* ---- Shared stock, inks and shadows ---- */
 .guestbook {
@@ -11,8 +11,7 @@
   --gb-shadow: var(--sheet-shadow), 0 10px 18px -14px unquote('rgba(var(--paper-shadow-rgb), 0.3)');
   --gb-stamp-paper: #fffdf7;
   --gb-stamp-shadow: rgba(40, 30, 16, 0.3);
-  --gb-kraft: #dcc7a2;
-  --gb-kraft-ink: #4a3b29;
+  --gb-tint-mix: 24%; /* how much colour a tinted card takes */
   --gb-ink-black: #2b3040;
   --gb-ink-blue: #35518f;
   --gb-ink-red: #b4463f;
@@ -25,8 +24,7 @@
 .dark-mode .guestbook {
   --gb-stamp-paper: #d9d4c5;
   --gb-stamp-shadow: rgba(0, 0, 0, 0.5);
-  --gb-kraft: #4b4135;
-  --gb-kraft-ink: #ecdfca;
+  --gb-tint-mix: 14%;
   /* dark paper cannot take dark ink: mid-tone inks that read on the card
      and on the pale stamp alike */
   --gb-ink-black: var(--color-accent-muted);
@@ -429,12 +427,19 @@
     repeating-linear-gradient(-45deg, var(--red) 0 9px, var(--gb-card) 9px 18px, var(--blue) 18px 27px, var(--gb-card) 27px 36px) border-box;
 }
 
-.guestbook-card--kraft {
-  --gb-card: var(--gb-kraft);
-  --gb-card-ink: var(--gb-kraft-ink);
-  --gb-card-muted: unquote('color-mix(in srgb, var(--gb-kraft-ink) 62%, var(--gb-kraft))');
-  --gb-rule: unquote('color-mix(in srgb, var(--gb-kraft-ink) 20%, transparent)');
+/* tinted card stock: a pastel of one palette colour */
+.guestbook-card--tint {
+  --gb-card: unquote('color-mix(in srgb, var(--gb-tint) var(--gb-tint-mix), var(--paper))');
+  --gb-card-muted: unquote('color-mix(in srgb, var(--gb-tint) 30%, var(--muted))');
+  --gb-rule: unquote('color-mix(in srgb, var(--gb-tint) 38%, transparent)');
 }
+
+.guestbook-card--tint0 { --gb-tint: var(--yellow); }
+.guestbook-card--tint1 { --gb-tint: var(--red); }
+.guestbook-card--tint2 { --gb-tint: var(--blue); }
+.guestbook-card--tint3 { --gb-tint: var(--green); }
+.guestbook-card--tint4 { --gb-tint: var(--violet); }
+.guestbook-card--tint5 { --gb-tint: var(--orange); }
 
 /* stamp hues */
 .guestbook-card--hue1 { --gb-hue: var(--red); }
